@@ -1,63 +1,14 @@
 import { largeNumberFormatter } from '@shared/largeNumberFormatter'
+import { useMergedCgTradingData } from '@shared/useMergedCgTradingData'
 import dayjs from 'dayjs'
-import { FC, useEffect, useState } from 'react'
+import { FC } from 'react'
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import 'twin.macro'
 import { theme } from 'twin.macro'
 import { AccumulatedCoinsChartsProps } from './AccumulatedCoinsCharts'
 
-export interface CoingeckoMergedTradingDataPoint {
-  date: string,
-  [coinSymbol: string]: any,
-}
 export const AccumulatedCoinsMarketCapChart: FC<AccumulatedCoinsChartsProps> = ({ coins }) => {
-  const [allDates, setAllDates] = useState<string[]>([])
-  const [allSymbols, setAllSymbols] = useState<string[]>([])
-  const [allColors, setAllColors] = useState<string[]>([])
-  const [mergedData, setMergedData] = useState<CoingeckoMergedTradingDataPoint[]>()
-
-  useEffect(() => {
-    const datesAreSameDay = (d1: any, d2: any): boolean => {
-      return dayjs(d1).format('YYYY-MM-DD') === dayjs(d2).format('YYYY-MM-DD')
-    }
-    const allDates: string[] = Array.from(new Set(
-      coins.reduce((acc, val): any => {
-        const marketCaps = val?.cgTradingData?.market_caps || []
-        return [
-          ...acc,
-          ...marketCaps.map(x => dayjs(x[0]).format('YYYY-MM-DD')),
-        ]
-      }, [])
-    )).sort()
-    const mergedData = allDates
-      .map(date => {
-        const mergedDataPoint = coins.reduce((acc, val): any => {
-          const firstMarketCapForDate = (val?.cgTradingData?.market_caps || [])
-            .find(x => datesAreSameDay(x[0], date))
-          return {
-            ...acc,
-            ...(firstMarketCapForDate ? {
-              [val.symbol]: firstMarketCapForDate[1]
-            } : {})
-          }
-        }, {date})
-        return Object.values(mergedDataPoint).length > 2 ? mergedDataPoint : null
-      })
-      .filter(Boolean) as CoingeckoMergedTradingDataPoint[]
-    const allSymbols = Array.from(new Set(
-      mergedData.reduce((acc, {date, ...rest}): any => {
-        const symbols = Object.keys(rest) || []
-        return [ ...acc, ...symbols ]
-      }, [])
-    ))
-    const allColors = allSymbols
-      .map(s => coins.find(c => c.symbol === s)?.color || theme`colors.bbg.cyan`)
-
-    setMergedData(mergedData)
-    setAllDates(allDates)
-    setAllSymbols(allSymbols)
-    setAllColors(allColors)
-  }, [coins])
+  const { allDates, allSymbols, allColors, mergedData } = useMergedCgTradingData(coins, 'market_caps')
 
   const CustomTooltip: FC = ({ payload }: any) => {
     const data = payload?.[0]?.payload
