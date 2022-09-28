@@ -1,7 +1,6 @@
 import { BloombergBox } from '@components/home/BloombergBox'
+import { HomeArticleContent } from '@components/home/HomeArticleContent'
 import { HomeLayout } from '@components/home/HomeLayout'
-import { ProseWrapper } from '@components/ProseWrapper'
-import { RichText } from '@graphcms/rich-text-react-renderer'
 import PageNotFound404 from '@pages/404'
 import { fetchOrGetResources } from '@shared/getAllResources'
 import {
@@ -15,29 +14,21 @@ import { useRouter } from 'next/router'
 import 'twin.macro'
 
 export default function ResourceDetailPage({ ...props }: SharedStaticProps) {
-  const router = useRouter()
-  const { coins, resources } = useSharedStaticProps(props)
-  const { slug } = router.query
-  const activeResource = resources.find((r) => r.slug === slug)
-
-  if (!activeResource) return <PageNotFound404 {...props} />
+  const sharedStaticProps = useSharedStaticProps(props)
+  const { query } = useRouter()
+  const resource = sharedStaticProps.resources.find((r) => r.slug === query.slug)
+  if (!resource) return <PageNotFound404 {...props} />
 
   return (
     <>
       <NextSeo
-        title={activeResource.title}
-        description={
-          activeResource.subtitle || 'Research and educational content about stablecoins'
-        }
+        title={resource.title}
+        description={resource.subtitle || 'Research and educational content about stablecoins'}
       />
 
-      <HomeLayout coins={coins} resources={resources}>
-        <BloombergBox tw="flex-1" title={activeResource.subtitle || activeResource.title}>
-          {activeResource.content && (
-            <ProseWrapper>
-              <RichText content={activeResource.content} />
-            </ProseWrapper>
-          )}
+      <HomeLayout {...sharedStaticProps}>
+        <BloombergBox tw="flex-1" title={resource.getRelativeUrl()}>
+          <HomeArticleContent article={resource} />
         </BloombergBox>
       </HomeLayout>
     </>
